@@ -237,6 +237,30 @@ runs:
           exit 1
         fi
 
+    - name: fix qemu and binfmt_misc
+      if: steps.compare.outputs.latest_version != 'true'
+      shell: bash
+      working-directory: ${{ steps.prepare_workflow.outputs.pigen_source_dir }}
+      run: |
+        # pi-gen checks for the binfmt_misc mount. In privileged containers
+        # the host mount is not always visible, even when qemu is installed.
+        # See https://github.com/RPi-Distro/pi-gen/issues/561 and #567.
+        modprobe binfmt_misc 2>/dev/null || true
+        mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc 2>/dev/null || true
+        # qemu-user-static installs the handler definition, but its package
+        # hook can run before binfmt_misc is mounted inside the container.
+        # Load the systemd binfmt.d definitions so pi-gen can execute armhf
+        # helpers. qemu-user-binfmt does not use update-binfmts' database.
+        if command -v systemd-binfmt >/dev/null 2>&1; then
+          systemd-binfmt
+        fi
+        # pi-gen unconditionally requests the linux32 personality. That is
+        # unavailable on the ARM64 GitHub runner, although qemu-arm can run
+        # the armhf binaries without it.
+        if ! setarch linux32 true 2>/dev/null; then
+          sed -i 's/setarch linux32 //' scripts/common
+        fi
+
     - name: generate
       if: steps.compare.outputs.latest_version != 'true'
       uses: nick-fields/retry@v4
@@ -247,25 +271,7 @@ runs:
         retry_wait_seconds: 30
         shell: bash
         command: |
-          # pi-gen checks for the binfmt_misc mount. In privileged containers
-          # the host mount is not always visible, even when qemu is installed.
-          # See https://github.com/RPi-Distro/pi-gen/issues/561 and #567.
-          modprobe binfmt_misc 2>/dev/null || true
-          mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc 2>/dev/null || true
-          # qemu-user-static installs the handler definition, but its package
-          # hook can run before binfmt_misc is mounted inside the container.
-          # Load the systemd binfmt.d definitions so pi-gen can execute armhf
-          # helpers. qemu-user-binfmt does not use update-binfmts' database.
-          if command -v systemd-binfmt >/dev/null 2>&1; then
-            systemd-binfmt
-          fi
           cd "${{ steps.prepare_workflow.outputs.pigen_source_dir }}"
-          # pi-gen unconditionally requests the linux32 personality. That is
-          # unavailable on the ARM64 GitHub runner, although qemu-arm can run
-          # the armhf binaries without it.
-          if ! setarch linux32 true 2>/dev/null; then
-            sed -i 's/setarch linux32 //' scripts/common
-          fi
           ./build.sh
 
     - name: after prepare
