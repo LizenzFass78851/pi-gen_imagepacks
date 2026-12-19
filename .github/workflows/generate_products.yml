@@ -7,6 +7,7 @@ on:
       - '.github/workflows/generate_products.yml'
       - '.github/actions/pi-gen/**'
       - '.github/actions/clear_cache/**'
+      - '.github/actions/resolve_ubuntu_runners/**'
       - 'patch/**'
   schedule:
     - cron: '34 14 */3 * 2'
@@ -66,6 +67,22 @@ jobs:
           repository_name: ${{ github.event.repository.name }}
           recache: ${{ github.event.inputs.recache }}
 
+  prepare_build:
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+    outputs:
+      host_x64_runner: ${{ steps.resolve_runners.outputs.host_x64_runner }}
+      host_arm_runner: ${{ steps.resolve_runners.outputs.host_arm_runner }}
+    steps:
+      - *clone
+
+      - name: Resolve Ubuntu runners
+        id: resolve_runners
+        uses: ./.github/actions/resolve_ubuntu_runners
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
   build_old:
     name: Build old pi-gen image (armhf / ${{ matrix.release }})
     container:
@@ -75,10 +92,10 @@ jobs:
       fail-fast: false
       matrix:
         release: [buster]
-    runs-on: ubuntu-26.04-arm
+    runs-on: ${{ needs.prepare_build.outputs.host_arm_runner }}
     env:
       PI_ARCH: armhf
-    needs: [ clear_cache ]
+    needs: [ clear_cache, prepare_build ]
     if: ${{ !cancelled() && needs.clear_cache.result != 'failure' && github.event.inputs.build_old != 'no' }}
 
     steps: &build_steps
@@ -104,10 +121,10 @@ jobs:
       fail-fast: false
       matrix:
         release: [bullseye, bookworm, trixie]
-    runs-on: ubuntu-26.04-arm
+    runs-on: ${{ needs.prepare_build.outputs.host_arm_runner }}
     env:           
       PI_ARCH: armhf
-    needs: [ clear_cache ]
+    needs: [ clear_cache, prepare_build ]
     if: ${{ !cancelled() && needs.clear_cache.result != 'failure' && github.event.inputs.build_armhf != 'no' }}
 
     steps: *build_steps
@@ -121,10 +138,10 @@ jobs:
       fail-fast: false
       matrix:
         release: [bullseye, bookworm, trixie]
-    runs-on: ubuntu-26.04-arm
+    runs-on: ${{ needs.prepare_build.outputs.host_arm_runner }}
     env:           
       PI_ARCH: arm64
-    needs: [ clear_cache, build_armhf ]
+    needs: [ clear_cache, prepare_build, build_armhf ]
     if: ${{ !cancelled() && needs.clear_cache.result != 'failure' && github.event.inputs.build_arm64 != 'no' }}
 
     steps: *build_steps
