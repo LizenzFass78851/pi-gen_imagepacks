@@ -24,12 +24,6 @@ on:
         options: [ 'yes', 'no' ]
         type: choice
         default: 'yes'
-      include_broken:
-        description: 'Include Broken Releases?'
-        required: false
-        options: [ 'yes', 'no' ]
-        type: choice
-        default: 'no'
       recache:
         description: 'Delete Cache before Build?'
         required: false
@@ -86,8 +80,6 @@ jobs:
       - *clone
 
       - name: Generate pi images
-        if: ${{ github.event.inputs.include_broken == 'yes' || (true) }}
-        #if: ${{ github.event.inputs.include_broken == 'yes' || (matrix.release != 'bullseye') }}
         uses: ./.github/actions/pi-gen
         with:
           pi_release: ${{ matrix.release }}
@@ -117,8 +109,6 @@ jobs:
       - *clone
 
       - name: Generate pi images
-        if: ${{ github.event.inputs.include_broken == 'yes' || (true) }}
-        #if: ${{ github.event.inputs.include_broken == 'yes' || (matrix.release != 'bullseye') }}
         uses: ./.github/actions/pi-gen
         with:
           pi_release: ${{ matrix.release }}
