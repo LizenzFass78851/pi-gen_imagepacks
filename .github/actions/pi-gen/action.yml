@@ -66,8 +66,7 @@ runs:
         DEBIAN_FRONTEND: noninteractive
       shell: bash
       run: |
-        if [[ "${{ inputs.pi_release }}" = "stretch"  ]] || \
-           [[ "${{ inputs.pi_release }}" = "buster"   ]] || \
+        if [[ "${{ inputs.pi_release }}" = "buster"   ]] || \
            [[ "${{ inputs.pi_release }}" = "bullseye" ]] || \
            [[ "${{ inputs.pi_release }}" = "bookworm" ]]; then
           apt-get -y install --no-install-recommends qemu-user-static
@@ -116,9 +115,7 @@ runs:
       run: |
         LATEST_DEBIAN_RELEASE=$(curl -fsSL ${GITHUB_SERVER_URL##*/}/${PIGEN_REPOSITORY}/${PIGEN_READING_FILE} | grep -oP '(?<=\{RELEASE:-)[^}]+')
 
-        if [[ "${{ inputs.pi_release }}" = "stretch" ]]; then
-          PIGEN_BRANCH="2019-04-08-raspbian-stretch"
-        elif [[ "${{ inputs.pi_release }}" = "${LATEST_DEBIAN_RELEASE}" ]]; then
+        if [[ "${{ inputs.pi_release }}" = "${LATEST_DEBIAN_RELEASE}" ]]; then
           if [[ "${{ inputs.pi_arch }}" = "arm64" ]]; then
             PIGEN_BRANCH="arm64"
           else
