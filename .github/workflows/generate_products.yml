@@ -81,7 +81,7 @@ jobs:
     needs: [ clear_cache ]
     if: ${{ !cancelled() && needs.clear_cache.result != 'failure' && github.event.inputs.build_old != 'no' }}
 
-    steps:
+    steps: &build_steps
 
       - *clone
 
@@ -110,19 +110,7 @@ jobs:
     needs: [ clear_cache ]
     if: ${{ !cancelled() && needs.clear_cache.result != 'failure' && github.event.inputs.build_armhf != 'no' }}
 
-    steps:
-
-      - *clone
-
-      - name: Generate pi images
-        uses: ./.github/actions/pi-gen
-        with:
-          pi_release: ${{ matrix.release }}
-          pi_arch: ${{ env.PI_ARCH }}
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          compare_file0: ${{ env.COMPARE_FILE0 }}
-          compare_file1: ${{ env.COMPARE_FILE1 }}
-          repository: ${{ github.repository }}
+    steps: *build_steps
 
   build_arm64:
     name: Build pi-gen image (arm64 / ${{ matrix.release }})
@@ -139,16 +127,4 @@ jobs:
     needs: [ clear_cache, build_armhf ]
     if: ${{ !cancelled() && needs.clear_cache.result != 'failure' && github.event.inputs.build_arm64 != 'no' }}
 
-    steps:
-
-      - *clone
-
-      - name: Generate pi images
-        uses: ./.github/actions/pi-gen
-        with:
-          pi_release: ${{ matrix.release }}
-          pi_arch: ${{ env.PI_ARCH }}
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          compare_file0: ${{ env.COMPARE_FILE0 }}
-          compare_file1: ${{ env.COMPARE_FILE1 }}
-          repository: ${{ github.repository }}
+    steps: *build_steps
