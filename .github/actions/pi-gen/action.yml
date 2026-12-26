@@ -94,10 +94,12 @@ runs:
       id: prepare-before-clone
       shell: bash
       env:
-        PIGEN_READING_FILE: raw/refs/heads/master/build.sh
+        PIGEN_READING_FILE: build.sh
         PIGEN_REPOSITORY: RPi-Distro/pi-gen
+        PIGEN_BRANCH: master
+        GH_TOKEN: ${{ github.token }}
       run: |
-        LATEST_DEBIAN_RELEASE=$(curl -fsSL ${GITHUB_SERVER_URL##*/}/${PIGEN_REPOSITORY}/${PIGEN_READING_FILE} | grep -oP '(?<=\{RELEASE:-)[^}]+')
+        LATEST_DEBIAN_RELEASE=$(gh api --hostname "${GITHUB_SERVER_URL#https://}" "repos/${PIGEN_REPOSITORY}/contents/${PIGEN_READING_FILE}?ref=${PIGEN_BRANCH}" --jq .content | base64 -d | grep -oP '(?<=\{RELEASE:-)[^}]+')
 
         if [[ "${{ inputs.pi_release }}" = "${LATEST_DEBIAN_RELEASE}" ]]; then
           if [[ "${{ inputs.pi_arch }}" = "arm64" ]]; then
